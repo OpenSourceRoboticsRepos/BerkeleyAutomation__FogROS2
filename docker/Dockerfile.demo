@@ -1,0 +1,44 @@
+#### FogROS2 (ICRA 2023) - local "fog/cloud" demo image, no cloud account needed.
+####
+#### Layered on the image built from the untouched upstream Dockerfile (Ubuntu 22.04,
+#### ROS 2 Humble desktop, CycloneDDS, WireGuard tools, AWS CLI v2, boto3/paramiko/scp/wgconfig,
+#### FogROS2 colcon workspace in /home/root/fog_ws). Adds: openssh-server + an 'ubuntu' user
+#### (the "cloud" side), sudo, userspace wireguard-go (wg-quick falls back to it automatically
+#### when the host has no wireguard kernel module), and the demo files from docker/demo (LocalDockerCloudInstance + launch + scripts).
+####
+#### Build (from the repository root):
+####   docker build --progress=plain -t osrr/berkeleyautomation__fogros2:upstream .
+####   docker build --progress=plain -f docker/Dockerfile.demo -t osrr/berkeleyautomation__fogros2:demo .
+####
+#### Run the demo (two containers: "cloud" = sshd, "robot" = FogROS2 launch; prints
+#### "[demo] RESULT: PASS|FAIL"):
+####   ROS_DOMAIN_ID=105 docker/run_demo.sh
+#### What happens: the robot runs `ros2 launch docker/demo/talker.local_cloud.launch.py`
+#### (= fogros2_examples talker.aws.launch.py with AWSCloudInstance replaced by
+#### LocalDockerCloudInstance). FogROS2 tars + scp's the workspace to the cloud container,
+#### generates WireGuard keys/configs, brings up wg0 on both sides (10.0.0.1 robot,
+#### 10.0.0.2 cloud), pushes the CycloneDDS config, rebuilds the workspace remotely and
+#### launches the pickled talker CloudNode there; the local listener must hear it over the VPN.
+#### Also runs the upstream colcon tests (flake8, pep257, copyright).
+####
+#### Containers need --cap-add=NET_ADMIN (wg0) and --device /dev/net/tun (wireguard-go fallback).
+#### Note: with NET_ADMIN, `ip link add wg0 type wireguard` makes the host kernel auto-load the
+#### stock `wireguard` module if it is available (that is what happened on the replication host).
+
+FROM golang:1.22-bookworm AS wggo
+RUN git clone --depth 1 --branch 0.0.20230223 https://git.zx2c4.com/wireguard-go /src/wireguard-go \
+ && cd /src/wireguard-go && CGO_ENABLED=0 go build -o /wireguard-go .
+
+FROM osrr/berkeleyautomation__fogros2:upstream
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      openssh-server sudo iputils-ping lsb-release \
+ && rm -rf /var/lib/apt/lists/*
+COPY --from=wggo /wireguard-go /usr/local/bin/wireguard-go
+# "cloud" user expected by CloudInstance (username 'ubuntu', colcon at ~/.local/bin/colcon)
+RUN useradd -m -s /bin/bash ubuntu \
+ && echo "ubuntu ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/ubuntu && chmod 440 /etc/sudoers.d/ubuntu \
+ && mkdir -p /home/ubuntu/.local/bin && ln -s /usr/bin/colcon /home/ubuntu/.local/bin/colcon \
+ && chown -R ubuntu:ubuntu /home/ubuntu/.local \
+ && sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication no/' /etc/ssh/sshd_config
+COPY docker/demo/ /opt/fogros2_demo/
+CMD ["/opt/fogros2_demo/robot_demo.sh"]
