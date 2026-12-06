@@ -4,23 +4,23 @@ year: 2023
 repo: BerkeleyAutomation__FogROS2
 url: https://github.com/BerkeleyAutomation/FogROS2
 commit: f32b6af
-paper: FogROS2: An Adaptive Platform for Cloud and Fog Robotics Using ROS 2
+paper: "FogROS2: An Adaptive Platform for Cloud and Fog Robotics Using ROS 2"
 languages: Python
 ros: ROS 2 Humble
 upstream_docker: Dockerfile works (Ubuntu 22.04 + Humble desktop + CycloneDDS + WireGuard + AWS CLI; builds as-is)
 replication_files: CLAUDE.md, docker/Dockerfile.demo, docker/run_demo.sh, docker/demo/local_cloud_instance.py, docker/demo/talker.local_cloud.launch.py, docker/demo/cloud_entrypoint.sh, docker/demo/robot_demo.sh
 base_image: ubuntu:jammy (upstream) -> osrr/berkeleyautomation__fogros2:upstream (demo layer; golang:1.22-bookworm builder for wireguard-go)
-gpu_required: no
+gpu_required: "no"
 data: none
-demo: talker.aws.launch.py with AWSCloudInstance replaced by a local SSH container: FogROS2 pushes the workspace over SCP, sets up WireGuard + CycloneDDS, launches the talker remotely; robot listener must hear it over the VPN
+demo: "talker.aws.launch.py with AWSCloudInstance replaced by a local SSH container: FogROS2 pushes the workspace over SCP, sets up WireGuard + CycloneDDS, launches the talker remotely; robot listener must hear it over the VPN"
 run_command: docker build -t osrr/berkeleyautomation__fogros2:upstream . && docker build -f docker/Dockerfile.demo -t osrr/berkeleyautomation__fogros2:demo . && ROS_DOMAIN_ID=105 docker/run_demo.sh
 result: partial
-result_detail: Local fog pipeline works end-to-end (SSH/SCP workspace push, WireGuard wg0 10.0.0.1<->10.0.0.2, remote colcon build + pickled CloudNode launch); robot listener received 107 msgs from cloud talker in 60 s, RESULT: PASS; colcon test 5/6 (flake8 E501 in cloud_instance.py); AWS/GCP/Kube provisioning and paper benchmarks not run (no cloud account)
+result_detail: "Local fog pipeline works end-to-end (SSH/SCP workspace push, WireGuard wg0 10.0.0.1<->10.0.0.2, remote colcon build + pickled CloudNode launch); robot listener received 107 msgs from cloud talker in 60 s, RESULT: PASS; colcon test 5/6 (flake8 E501 in cloud_instance.py); AWS/GCP/Kube provisioning and paper benchmarks not run (no cloud account)"
 fixes: none needed for upstream Dockerfile; added LocalDockerCloudInstance (CloudInstance subclass, create() = SSH to existing container) since no local provider exists; cloud container with sshd + ubuntu user + passwordless sudo + ~/.local/bin/colcon symlink; sudo installed on robot; timeout -k needed because the SSH thread keeps ros2 launch alive after SIGINT
 image_size: 4.7 GB (upstream), 4.71 GB (demo)
 build_minutes: 10
 work_minutes: 30
-date: 2026-12-05
+date: "2026-12-05"
 ---
 
 ## Summary
