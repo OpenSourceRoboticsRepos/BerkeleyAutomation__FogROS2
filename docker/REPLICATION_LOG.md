@@ -81,7 +81,8 @@ Build logs and run outputs: `/data/ecervera/replication_scratch/BerkeleyAutomati
 ## How to reproduce
 
 ```bash
-cd /data/ecervera/OSRR/ICRA/2023/repos/BerkeleyAutomation__FogROS2
+git clone -b osrr-replication https://github.com/OpenSourceRoboticsRepos/BerkeleyAutomation__FogROS2.git
+cd BerkeleyAutomation__FogROS2
 docker build --progress=plain -t osrr/berkeleyautomation__fogros2:upstream .
 docker build --progress=plain -f docker/Dockerfile.demo -t osrr/berkeleyautomation__fogros2:demo .
 ROS_DOMAIN_ID=105 docker/run_demo.sh            # DEMO_TIMEOUT=60 RUN_TESTS=0 optional
